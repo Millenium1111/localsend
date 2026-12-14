@@ -1,0 +1,28 @@
+name: Build Unsigned iOS IPA
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install FVM and build iOS
+        run: |
+          dart pub global activate fvm
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          fvm install
+          cd app
+          fvm flutter pub get
+          fvm flutter build ios --release --no-codesign
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r LocalSend.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocalSend-IPA
+          path: app/LocalSend.ipa
